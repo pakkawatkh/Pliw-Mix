@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import SwiftUI
 
 @MainActor
@@ -7,7 +6,6 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
     private let statusItem: NSStatusItem
     private let popover: NSPopover
     private let viewModel: MixerViewModel
-    private var cancellables: Set<AnyCancellable> = []
     private var eventMonitor: Any?
 
     public init(viewModel: MixerViewModel) {
@@ -18,7 +16,6 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
 
         configurePopover()
         configureStatusButton()
-        observeActiveState()
     }
 
     public func togglePopover() {
@@ -63,7 +60,15 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
 
     private func configureStatusButton() {
         guard let button = statusItem.button else { return }
-        updateButtonAppearance(activeTapCount: viewModel.activeTapCount)
+        let config = NSImage.SymbolConfiguration(pointSize: 13.5, weight: .semibold)
+        let img = NSImage(systemSymbolName: "speaker.wave.2", accessibilityDescription: "Pliw Mix")?
+            .withSymbolConfiguration(config)
+        img?.isTemplate = true
+        button.image = img
+        button.imagePosition = .imageOnly
+        button.title = ""
+        // Omit `button.toolTip` intentionally to avoid the macOS floating stuck-tooltip bug.
+        button.toolTip = nil
         button.target = self
         button.action = #selector(handleStatusItemClick(_:))
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -114,28 +119,6 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
 
     @objc private func menuQuit() {
         NSApplication.shared.terminate(nil)
-    }
-
-    private func observeActiveState() {
-        viewModel.$activeTapCount
-            .sink { [weak self] count in
-                self?.updateButtonAppearance(activeTapCount: count)
-            }
-            .store(in: &cancellables)
-    }
-
-    private func updateButtonAppearance(activeTapCount: Int) {
-        guard let button = statusItem.button else { return }
-        let config = NSImage.SymbolConfiguration(pointSize: 13.5, weight: .semibold)
-        let img = NSImage(systemSymbolName: "speaker.wave.2", accessibilityDescription: "Pliw Mix")?
-            .withSymbolConfiguration(config)
-        img?.isTemplate = true
-        button.image = img
-        button.imagePosition = .imageOnly
-        button.title = ""
-        button.toolTip = activeTapCount > 0
-            ? "Pliw Mix — Controlling \(activeTapCount) \(activeTapCount == 1 ? "app" : "apps")"
-            : "Pliw Mix — Per-App Audio Mixer"
     }
 
     private func installOutsideClickMonitor() {
