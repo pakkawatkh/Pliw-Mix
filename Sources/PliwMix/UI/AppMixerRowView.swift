@@ -3,6 +3,7 @@ import SwiftUI
 public struct AppMixerRowView: View {
     public let app: AudioApp
     @ObservedObject public var viewModel: MixerViewModel
+    @ObservedObject private var l10n: L10n = .shared
 
     @State private var isRoutingExpanded = false
 
@@ -79,7 +80,7 @@ public struct AppMixerRowView: View {
                         .font(.system(size: 12.5, weight: .semibold))
                         .lineLimit(1)
 
-                    Text(app.isRunningOutput ? "Playing" : "Idle")
+                    Text(app.isRunningOutput ? l10n.t("กำลังเล่น", "Playing") : l10n.t("ว่าง", "Idle"))
                         .font(.system(size: 10))
                         .foregroundStyle(app.isRunningOutput ? Color.green : Color.secondary)
                 }
@@ -111,7 +112,7 @@ public struct AppMixerRowView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .help("Select output device for this app")
+                .help(l10n.t("เลือกอุปกรณ์เสียงสำหรับแอปนี้", "Select output device for this app"))
 
                 if setting.requiresTap {
                     Button {
@@ -124,7 +125,7 @@ public struct AppMixerRowView: View {
                             .background(Color.primary.opacity(0.06), in: Circle())
                     }
                     .buttonStyle(.plain)
-                    .help("Reset to 100% and default output")
+                    .help(l10n.t("รีเซ็ตกลับเป็น 100% และลำโพงหลัก", "Reset to 100% and default output"))
                 }
 
                 if isPinned {
@@ -140,7 +141,7 @@ public struct AppMixerRowView: View {
                             .background(Color.primary.opacity(0.06), in: Circle())
                     }
                     .buttonStyle(.plain)
-                    .help("Remove from mixer")
+                    .help(l10n.t("นำออกจากมิกเซอร์", "Remove from mixer"))
                 }
             }
 
@@ -159,7 +160,7 @@ public struct AppMixerRowView: View {
                         )
                 }
                 .buttonStyle(.plain)
-                .help(setting.isMuted ? "Unmute app" : "Mute app")
+                .help(setting.isMuted ? l10n.t("เปิดเสียงแอป", "Unmute app") : l10n.t("ปิดเสียงแอป", "Mute app"))
 
                 VolumeSliderView(
                     value: setting.volume,
@@ -171,7 +172,7 @@ public struct AppMixerRowView: View {
                     viewModel.setVolume(newVol, for: app)
                 }
 
-                Text(setting.isMuted ? "Muted" : setting.percentageText)
+                Text(setting.isMuted ? l10n.t("ปิดเสียง", "Muted") : setting.percentageText)
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(setting.isMuted ? Color.red : Color.secondary)
@@ -179,13 +180,13 @@ public struct AppMixerRowView: View {
                     .onTapGesture(count: 2) {
                         viewModel.setVolume(1.0, for: app)
                     }
-                    .help("Double-click to reset to 100%")
+                    .help(l10n.t("ดับเบิลคลิกเพื่อรีเซ็ตเป็น 100%", "Double-click to reset to 100%"))
             }
 
             // Expandable Per-App Output Device Selector
             if isRoutingExpanded {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Route Audio To")
+                    Text(l10n.t("ส่งเสียงไปที่", "Route Audio To"))
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 6)
@@ -235,9 +236,9 @@ public struct AppMixerRowView: View {
 
     private var compactOutputLabel: String {
         guard let uid = setting.outputDeviceUID else {
-            return "Default"
+            return l10n.t("ค่าเริ่มต้น", "Default")
         }
-        return viewModel.outputDevices.first(where: { $0.uid == uid })?.name ?? "Unavailable"
+        return viewModel.outputDevices.first(where: { $0.uid == uid })?.name ?? l10n.t("ไม่พร้อมใช้งาน", "Unavailable")
     }
 
     private func outputOptionRow(

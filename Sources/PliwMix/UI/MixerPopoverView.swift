@@ -3,6 +3,8 @@ import SwiftUI
 public struct MixerPopoverView: View {
     @ObservedObject public var viewModel: MixerViewModel
     @ObservedObject public var launchAtLogin: LaunchAtLoginService
+    @ObservedObject private var l10n: L10n = .shared
+    @ObservedObject private var updater: UpdateChecker = .shared
     public let onQuit: () -> Void
 
     @State private var isAddAppPickerOpen = false
@@ -26,6 +28,26 @@ public struct MixerPopoverView: View {
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(spacing: 10) {
                     MasterVolumeSection(viewModel: viewModel)
+
+                    if let updateMsg = updater.statusMessage {
+                        HStack(spacing: 8) {
+                            Text(updateMsg)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(updater.isError ? .orange : .primary)
+                                .lineLimit(1)
+                            Spacer()
+                            if updater.updateAvailable {
+                                Button(updater.isInstalling ? l10n.t("กำลังติดตั้ง…", "Installing…") : l10n.t("อัปเดต", "Update")) {
+                                    updater.installLatestUpdate()
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.mini)
+                                .disabled(updater.isInstalling)
+                            }
+                        }
+                        .padding(9)
+                        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    }
 
                     if viewModel.needsAudioCapturePermission {
                         permissionBanner
@@ -93,8 +115,8 @@ public struct MixerPopoverView: View {
 
                 Text(
                     viewModel.activeTapCount > 0
-                        ? "Controlling \(viewModel.activeTapCount) \(viewModel.activeTapCount == 1 ? "app" : "apps")"
-                        : "Per-App Audio Mixer"
+                        ? l10n.t("กำลังควบคุม \(viewModel.activeTapCount) แอป", "Controlling \(viewModel.activeTapCount) \(viewModel.activeTapCount == 1 ? "app" : "apps")")
+                        : l10n.t("มิกเซอร์เสียงแยกตามแอป", "Per-App Audio Mixer")
                 )
                 .font(.system(size: 10.5))
                 .foregroundStyle(.secondary)
@@ -106,7 +128,7 @@ public struct MixerPopoverView: View {
                 Button {
                     viewModel.resetAllApps()
                 } label: {
-                    Text("Reset All")
+                    Text(l10n.t("รีเซ็ตทั้งหมด", "Reset All"))
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 8)
@@ -114,7 +136,7 @@ public struct MixerPopoverView: View {
                         .background(Color.primary.opacity(0.06), in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .help("Reset all apps to 100% volume and default output")
+                .help(l10n.t("รีเซ็ตทุกแอปกลับเป็น 100% และลำโพงหลัก", "Reset all apps to 100% volume and default output"))
             }
 
             Button {
@@ -127,13 +149,13 @@ public struct MixerPopoverView: View {
                     .background(Color.primary.opacity(0.06), in: Circle())
             }
             .buttonStyle(.plain)
-            .help("Refresh apps and audio devices")
+            .help(l10n.t("รีเฟรชรายการแอปและอุปกรณ์เสียง", "Refresh apps and audio devices"))
         }
     }
 
     private var appsHeaderRow: some View {
         HStack {
-            Text("Apps (\(viewModel.visibleApps.count))")
+            Text(l10n.t("แอป (\(viewModel.visibleApps.count))", "Apps (\(viewModel.visibleApps.count))"))
                 .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(.secondary)
 
@@ -150,7 +172,7 @@ public struct MixerPopoverView: View {
                 HStack(spacing: 4) {
                     Image(systemName: isAddAppPickerOpen ? "xmark" : "plus")
                         .font(.system(size: 10, weight: .bold))
-                    Text(isAddAppPickerOpen ? "Done" : "Add App")
+                    Text(isAddAppPickerOpen ? l10n.t("เสร็จสิ้น", "Done") : l10n.t("เพิ่มแอป", "Add App"))
                         .font(.system(size: 10.5, weight: .semibold))
                 }
                 .foregroundStyle(isAddAppPickerOpen ? Color.secondary : Color.accentColor)
@@ -162,7 +184,7 @@ public struct MixerPopoverView: View {
                 )
             }
             .buttonStyle(.plain)
-            .help("Manually add an idle app or hidden audio process")
+            .help(l10n.t("เพิ่มแอปที่ยังไม่ได้เล่นเสียงหรือโปรเซสเสียงที่ซ่อนอยู่", "Manually add an idle app or hidden audio process"))
         }
         .padding(.top, 2)
     }
@@ -170,14 +192,14 @@ public struct MixerPopoverView: View {
     private var addAppPickerCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             if viewModel.addableMainApps.isEmpty && viewModel.addableOtherProcesses.isEmpty {
-                Text("All active audio apps are already listed.")
+                Text(l10n.t("แสดงแอปที่มีเสียงครบทั้งหมดแล้ว", "All active audio apps are already listed."))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 6)
             } else {
                 if !viewModel.addableMainApps.isEmpty {
-                    Text("Available Apps")
+                    Text(l10n.t("แอปที่เพิ่มได้", "Available Apps"))
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 4)
@@ -201,7 +223,7 @@ public struct MixerPopoverView: View {
                         HStack(spacing: 6) {
                             Image(systemName: showOtherProcessesInPicker ? "chevron.down" : "chevron.right")
                                 .font(.system(size: 9, weight: .bold))
-                            Text("Other Processes (\(viewModel.addableOtherProcesses.count))")
+                            Text(l10n.t("โปรเซสอื่นๆ (\(viewModel.addableOtherProcesses.count))", "Other Processes (\(viewModel.addableOtherProcesses.count))"))
                                 .font(.system(size: 10.5, weight: .medium))
                             Spacer()
                         }
@@ -273,10 +295,10 @@ public struct MixerPopoverView: View {
                 .font(.system(size: 28))
                 .foregroundStyle(.secondary)
 
-            Text("No Apps Playing Audio")
+            Text(l10n.t("ยังไม่มีแอปที่กำลังเล่นเสียง", "No Apps Playing Audio"))
                 .font(.system(size: 12.5, weight: .semibold))
 
-            Text("Play audio in Chrome, Brave, Safari, or a game and it will appear here — or click + Add App above.")
+            Text(l10n.t("เปิดเสียงใน Chrome, Brave, Safari หรือเกม แล้วแอปจะปรากฏที่นี่ — หรือกด + เพิ่มแอป ด้านบน", "Play audio in Chrome, Brave, Safari, or a game and it will appear here — or click + Add App above."))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -292,22 +314,22 @@ public struct MixerPopoverView: View {
             HStack(spacing: 6) {
                 Image(systemName: "lock.shield.fill")
                     .foregroundStyle(.orange)
-                Text("System Audio Permission Required")
+                Text(l10n.t("ต้องอนุญาตสิทธิ์การบันทึกเสียงระบบ", "System Audio Permission Required"))
                     .font(.system(size: 12, weight: .semibold))
             }
 
-            Text("Go to System Settings → Privacy & Security → Screen & System Audio Recording, then enable Pliw Mix under System Audio Recording Only.")
+            Text(l10n.t("ไปที่ การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → การบันทึกหน้าจอและเสียงระบบ แล้วเปิด Pliw Mix", "Go to System Settings → Privacy & Security → Screen & System Audio Recording, then enable Pliw Mix under System Audio Recording Only."))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
 
             HStack(spacing: 8) {
-                Button("Open Settings") {
+                Button(l10n.t("เปิดการตั้งค่า", "Open Settings")) {
                     viewModel.openSystemAudioPermissionSettings()
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
 
-                Button("Retry") {
+                Button(l10n.t("ลองใหม่", "Retry")) {
                     viewModel.retryPermissions()
                 }
                 .buttonStyle(.bordered)
@@ -332,7 +354,7 @@ public struct MixerPopoverView: View {
                 .foregroundStyle(.primary)
                 .lineLimit(3)
             Spacer()
-            Button("Retry") {
+            Button(l10n.t("ลองใหม่", "Retry")) {
                 viewModel.retryPermissions()
             }
             .buttonStyle(.bordered)
@@ -343,14 +365,14 @@ public struct MixerPopoverView: View {
     }
 
     private var footerBar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Toggle(
                 isOn: Binding(
                     get: { launchAtLogin.isEnabled },
                     set: { launchAtLogin.setEnabled($0) }
                 )
             ) {
-                Text("Launch at Login")
+                Text(l10n.t("เปิดเมื่อล็อกอิน", "Launch at Login"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
@@ -359,8 +381,32 @@ public struct MixerPopoverView: View {
 
             Spacer()
 
+            Button(action: { updater.checkForUpdates() }) {
+                Image(systemName: updater.isChecking ? "arrow.triangle.2.circlepath" : "arrow.down.circle")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(updater.updateAvailable ? Color.accentColor : Color.secondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                    .background(Color.primary.opacity(0.06), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(l10n.t("ตรวจหาอัปเดต", "Check for Updates"))
+
+            Button(action: {
+                l10n.language = (l10n.language == .en) ? .th : .en
+            }) {
+                Text(l10n.language.shortLabel)
+                    .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                    .background(Color.primary.opacity(0.06), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(l10n.t("สลับภาษา (ไทย/EN)", "Switch Language (EN/TH)"))
+
             Button(action: onQuit) {
-                Label("Quit", systemImage: "power")
+                Label(l10n.t("ออก", "Quit"), systemImage: "power")
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 9)
@@ -368,7 +414,7 @@ public struct MixerPopoverView: View {
                     .background(Color.primary.opacity(0.06), in: Capsule())
             }
             .buttonStyle(.plain)
-            .help("Quit Pliw Mix and restore all app audio")
+            .help(l10n.t("ออกจาก Pliw Mix และคืนค่าเสียงทุกแอป", "Quit Pliw Mix and restore all app audio"))
         }
     }
 }

@@ -89,18 +89,18 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
     private func showContextMenu(from button: NSStatusBarButton) {
         closePopover()
         let menu = NSMenu()
-        let openItem = NSMenuItem(title: "Open Pliw Mix", action: #selector(menuOpenPopover), keyEquivalent: "")
+        let openItem = NSMenuItem(title: L10n.t("เปิด Pliw Mix", "Open Pliw Mix"), action: #selector(menuOpenPopover), keyEquivalent: "")
         openItem.target = self
         menu.addItem(openItem)
 
-        let resetItem = NSMenuItem(title: "Reset All Apps to 100%", action: #selector(menuResetAll), keyEquivalent: "")
+        let resetItem = NSMenuItem(title: L10n.t("รีเซ็ตทุกแอปเป็น 100%", "Reset All Apps to 100%"), action: #selector(menuResetAll), keyEquivalent: "")
         resetItem.target = self
         resetItem.isEnabled = viewModel.hasAnyCustomSetting
         menu.addItem(resetItem)
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "Quit Pliw Mix", action: #selector(menuQuit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: L10n.t("ออกจาก Pliw Mix", "Quit Pliw Mix"), action: #selector(menuQuit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 

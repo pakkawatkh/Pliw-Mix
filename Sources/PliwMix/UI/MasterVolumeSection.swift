@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct MasterVolumeSection: View {
     @ObservedObject public var viewModel: MixerViewModel
+    @ObservedObject private var l10n: L10n = .shared
     @State private var isDeviceListExpanded = false
 
     public init(viewModel: MixerViewModel) {
@@ -29,7 +30,7 @@ public struct MasterVolumeSection: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Label {
-                    Text("Master Volume")
+                    Text(l10n.t("เสียงหลัก", "Master Volume"))
                         .font(.system(size: 12, weight: .semibold))
                 } icon: {
                     Image(systemName: viewModel.defaultOutputDevice?.symbolName ?? "speaker.wave.2.fill")
@@ -45,7 +46,7 @@ public struct MasterVolumeSection: View {
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(viewModel.defaultOutputDevice?.name ?? "No Device")
+                        Text(viewModel.defaultOutputDevice?.name ?? l10n.t("ไม่มีอุปกรณ์", "No Device"))
                             .font(.system(size: 11, weight: .medium))
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -60,7 +61,7 @@ public struct MasterVolumeSection: View {
                     .background(Color.primary.opacity(0.06), in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .help("Select macOS default output device")
+                .help(l10n.t("เลือกอุปกรณ์เสียงหลักของ macOS", "Select macOS default output device"))
             }
 
             HStack(spacing: 10) {
@@ -77,7 +78,7 @@ public struct MasterVolumeSection: View {
                         )
                 }
                 .buttonStyle(.plain)
-                .help(viewModel.isMasterMuted ? "Unmute master volume" : "Mute master volume")
+                .help(viewModel.isMasterMuted ? l10n.t("เปิดเสียงหลัก", "Unmute master volume") : l10n.t("ปิดเสียงหลัก", "Mute master volume"))
 
                 VolumeSliderView(
                     value: viewModel.masterVolume,
@@ -88,7 +89,7 @@ public struct MasterVolumeSection: View {
                     viewModel.setMasterVolume(newVol)
                 }
 
-                Text(viewModel.isMasterMuted ? "Muted" : masterPercentText)
+                Text(viewModel.isMasterMuted ? l10n.t("ปิดเสียง", "Muted") : masterPercentText)
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(viewModel.isMasterMuted ? Color.red : Color.secondary)
