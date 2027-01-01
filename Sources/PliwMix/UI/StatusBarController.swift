@@ -6,16 +6,24 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
     private let statusItem: NSStatusItem
     private let popover: NSPopover
     private let viewModel: MixerViewModel
+    private let embeddedInSuite: Bool
     private var eventMonitor: Any?
 
-    public init(viewModel: MixerViewModel) {
+    public init(viewModel: MixerViewModel, embeddedInSuite: Bool = false) {
         self.viewModel = viewModel
+        self.embeddedInSuite = embeddedInSuite
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         self.popover = NSPopover()
         super.init()
 
         configurePopover()
         configureStatusButton()
+    }
+
+    public func teardown() {
+        closePopover()
+        popover.contentViewController = nil
+        NSStatusBar.system.removeStatusItem(statusItem)
     }
 
     public func togglePopover() {
@@ -28,6 +36,14 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
 
     public func showPopover() {
         guard let button = statusItem.button else { return }
+        if popover.contentViewController == nil {
+            let contentView = MixerPopoverView(viewModel: viewModel, embeddedInSuite: embeddedInSuite) {
+                NSApplication.shared.terminate(nil)
+            }
+            let hosting = NSHostingController(rootView: contentView)
+            hosting.sizingOptions = [.preferredContentSize]
+            popover.contentViewController = hosting
+        }
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
@@ -44,6 +60,9 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
     public func popoverDidClose(_ notification: Notification) {
         viewModel.setPopoverOpen(false)
         removeOutsideClickMonitor()
+        if embeddedInSuite {
+            popover.contentViewController = nil
+        }
     }
 
     // MARK: - Private
@@ -52,10 +71,12 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self
-        let contentView = MixerPopoverView(viewModel: viewModel) {
-            NSApplication.shared.terminate(nil)
+        if !embeddedInSuite {
+            let contentView = MixerPopoverView(viewModel: viewModel, embeddedInSuite: false) {
+                NSApplication.shared.terminate(nil)
+            }
+            popover.contentViewController = NSHostingController(rootView: contentView)
         }
-        popover.contentViewController = NSHostingController(rootView: contentView)
     }
 
     private func configureStatusButton() {
@@ -98,11 +119,13 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
         resetItem.isEnabled = viewModel.hasAnyCustomSetting
         menu.addItem(resetItem)
 
-        menu.addItem(.separator())
+        if !embeddedInSuite {
+            menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: L10n.t("ออกจาก Pliw Mix", "Quit Pliw Mix"), action: #selector(menuQuit), keyEquivalent: "q")
-        quitItem.target = self
-        menu.addItem(quitItem)
+            let quitItem = NSMenuItem(title: L10n.t("ออกจาก Pliw Mix", "Quit Pliw Mix"), action: #selector(menuQuit), keyEquivalent: "q")
+            quitItem.target = self
+            menu.addItem(quitItem)
+        }
 
         statusItem.menu = menu
         button.performClick(nil)

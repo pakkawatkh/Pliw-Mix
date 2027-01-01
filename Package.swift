@@ -9,6 +9,10 @@ let package = Package(
     products: [
         .executable(
             name: "pliw-mix",
+            targets: ["PliwMixApp"]
+        ),
+        .library(
+            name: "PliwMix",
             targets: ["PliwMix"]
         )
     ],
@@ -19,10 +23,15 @@ let package = Package(
             path: "Sources/CAtomicBridge",
             publicHeadersPath: "include"
         ),
-        .executableTarget(
+        .target(
             name: "PliwMix",
             dependencies: ["CAtomicBridge"],
             path: "Sources/PliwMix"
+        ),
+        .executableTarget(
+            name: "PliwMixApp",
+            dependencies: ["PliwMix"],
+            path: "Sources/PliwMixApp"
         ),
         .testTarget(
             name: "PliwMixTests",

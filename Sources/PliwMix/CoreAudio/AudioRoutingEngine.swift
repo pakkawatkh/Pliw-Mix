@@ -9,6 +9,7 @@ public final class AudioRoutingEngine: ObservableObject {
     @Published public private(set) var lastError: String?
     @Published public private(set) var needsAudioCapturePermission: Bool = false
     @Published public private(set) var activeTapAppIDs: Set<String> = []
+    @Published public private(set) var isSuspendedForSleep: Bool = false
 
     private var pipelines: [String: AppTapPipeline] = [:]
 
@@ -21,6 +22,7 @@ public final class AudioRoutingEngine: ObservableObject {
         settingsProvider: (String) -> AppAudioSetting,
         deviceManager: AudioDeviceManager
     ) {
+        guard !isSuspendedForSleep else { return }
         let appByID = Dictionary(uniqueKeysWithValues: apps.map { ($0.id, $0) })
 
         // 1. Tear down taps for apps that quit or returned to pure default passthrough
@@ -91,6 +93,7 @@ public final class AudioRoutingEngine: ObservableObject {
 
     /// Fast lock-free gain/mute update for an already-tapped app during live slider drags.
     public func fastUpdateParameters(appID: String, setting: AppAudioSetting) -> Bool {
+        guard !isSuspendedForSleep else { return false }
         guard let pipeline = pipelines[appID] else { return false }
         if !setting.requiresTap {
             destroyPipeline(for: appID)
@@ -114,6 +117,15 @@ public final class AudioRoutingEngine: ObservableObject {
         needsAudioCapturePermission = false
         lastError = nil
         sync(apps: apps, settingsProvider: settingsProvider, deviceManager: deviceManager)
+    }
+
+    public func suspendForSleep() {
+        isSuspendedForSleep = true
+        teardownAll()
+    }
+
+    public func resumeFromSleep() {
+        isSuspendedForSleep = false
     }
 
     public func teardownAll() {

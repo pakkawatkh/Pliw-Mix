@@ -6,13 +6,15 @@ public struct MixerPopoverView: View {
     @ObservedObject private var l10n: L10n = .shared
     @ObservedObject private var updater: UpdateChecker = .shared
     public let onQuit: () -> Void
+    public let embeddedInSuite: Bool
 
     @State private var isAddAppPickerOpen = false
     @State private var showOtherProcessesInPicker = false
 
-    public init(viewModel: MixerViewModel, onQuit: @escaping () -> Void) {
+    public init(viewModel: MixerViewModel, embeddedInSuite: Bool = false, onQuit: @escaping () -> Void) {
         self.viewModel = viewModel
         self.launchAtLogin = viewModel.launchAtLogin
+        self.embeddedInSuite = embeddedInSuite
         self.onQuit = onQuit
     }
 
@@ -74,13 +76,15 @@ public struct MixerPopoverView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
             }
-            .frame(maxHeight: 440)
+            .frame(minHeight: 300, maxHeight: 440)
 
-            Divider()
+            if !embeddedInSuite {
+                Divider()
 
-            footerBar
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                footerBar
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+            }
         }
         .frame(width: 376)
         .background(.ultraThinMaterial)

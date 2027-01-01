@@ -26,6 +26,7 @@ public final class MixerViewModel: ObservableObject {
 
     private var cancellables: Set<AnyCancellable> = []
     private var meterTimer: Timer?
+    private var wakeResumeWorkItem: DispatchWorkItem?
     private var isPopoverOpen = false
 
     public init(
@@ -223,6 +224,9 @@ public final class MixerViewModel: ObservableObject {
     }
 
     public func shutdown() {
+        wakeResumeWorkItem?.cancel()
+        wakeResumeWorkItem = nil
+        cancellables.removeAll()
         stopMeterTimer()
         routingEngine.teardownAll()
         processMonitor.stop()
@@ -315,6 +319,47 @@ public final class MixerViewModel: ObservableObject {
                 self?.lastError = err
             }
             .store(in: &cancellables)
+
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
+        workspaceCenter.publisher(for: NSWorkspace.willSleepNotification)
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.handleSystemWillSleep()
+                }
+            }
+            .store(in: &cancellables)
+
+        workspaceCenter.publisher(for: NSWorkspace.didWakeNotification)
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.handleSystemDidWake()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    private func handleSystemWillSleep() {
+        wakeResumeWorkItem?.cancel()
+        wakeResumeWorkItem = nil
+        stopMeterTimer()
+        routingEngine.suspendForSleep()
+    }
+
+    private func handleSystemDidWake() {
+        wakeResumeWorkItem?.cancel()
+        let workItem = DispatchWorkItem { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.wakeResumeWorkItem = nil
+                self.routingEngine.resumeFromSleep()
+                self.refreshNow()
+                if self.isPopoverOpen {
+                    self.startMeterTimer()
+                }
+            }
+        }
+        wakeResumeWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: workItem)
     }
 
     private func syncAll() {
